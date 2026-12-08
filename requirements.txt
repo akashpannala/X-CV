@@ -11,6 +11,16 @@ opencv-python>=4.10.0
 pillow>=10.0.0
 numpy>=1.24.0
 
+# Observability
+prometheus-fastapi-instrumentator>=7.0.0
+prometheus-client>=0.21.0
+opentelemetry-api>=1.28.0
+opentelemetry-sdk>=1.28.0
+opentelemetry-exporter-otlp-proto-grpc>=1.28.0
+opentelemetry-instrumentation-fastapi>=0.49b0
+opentelemetry-instrumentation-httpx>=0.49b0
+opentelemetry-instrumentation-logging>=0.49b0
+
 # Dev / testing
 pytest>=8.0.0
 pytest-httpx>=0.30.0

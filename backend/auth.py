@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from backend.config import settings
 from backend.db import select
+from backend.observability import AUTH_LOGINS
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
@@ -84,6 +85,7 @@ def get_current_user_from_token(token: str = Query(None)) -> UserInfo:
 def login(body: LoginRequest):
     users = select("users", {"username": f"eq.{body.username}", "limit": "1"})
     if not users:
+        AUTH_LOGINS.labels(status="failure").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
@@ -91,10 +93,12 @@ def login(body: LoginRequest):
 
     user = users[0]
     if not verify_password(body.password, user["password_hash"]):
+        AUTH_LOGINS.labels(status="failure").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
 
+    AUTH_LOGINS.labels(status="success").inc()
     token = create_access_token({"sub": user["username"], "uid": user["id"]})
     return TokenResponse(access_token=token, username=user["username"])

@@ -6,6 +6,14 @@ _active_cameras = {}
 _lock = threading.Lock()
 
 
+def _set_active_gauge():
+    try:
+        from backend.observability import CAMERA_ACTIVE
+        CAMERA_ACTIVE.set(len(_active_cameras))
+    except Exception:
+        pass
+
+
 class CameraStream:
     def __init__(self, camera_id: str, url: str):
         self.camera_id = camera_id
@@ -57,8 +65,14 @@ def start_camera(camera_id: str, url: str):
         if previous:
             previous.stop()
         stream = CameraStream(camera_id, url)
-        stream.start()
+        try:
+            stream.start()
+        except Exception:
+            _active_cameras.pop(camera_id, None)
+            _set_active_gauge()
+            raise
         _active_cameras[camera_id] = stream
+        _set_active_gauge()
 
 
 def stop_camera(camera_id: str):
@@ -66,6 +80,7 @@ def stop_camera(camera_id: str):
         stream = _active_cameras.pop(camera_id, None)
         if stream:
             stream.stop()
+        _set_active_gauge()
 
 
 def get_frame(camera_id: str) -> np.ndarray | None:
@@ -86,3 +101,4 @@ def stop_all():
         for cid in list(_active_cameras.keys()):
             _active_cameras[cid].stop()
         _active_cameras.clear()
+        _set_active_gauge()

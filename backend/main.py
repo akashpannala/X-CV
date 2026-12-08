@@ -19,6 +19,15 @@ from backend.auth import get_current_user, router as auth_router
 from backend.db import insert, select, update, delete as db_delete
 from backend.detector import annotate, detect
 from backend.camera_manager import get_frame, start_camera, stop_camera, is_active, stop_all
+from backend.observability import (
+    ALERTS_CREATED,
+    CAMERA_ACTIVE,
+    CAMERA_OPERATIONS,
+    DETECTION_EVENTS,
+    DETECT_REQUESTS,
+    setup_observability,
+    start_span,
+)
 
 
 @asynccontextmanager
@@ -28,6 +37,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="PPE Compliance API", version="1.0", lifespan=lifespan)
+setup_observability(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -97,38 +107,47 @@ async def detect_endpoint(
     user=Depends(get_current_user),
 ):
     camera_name = None
-    if file:
-        contents = await file.read()
-        nparr = np.frombuffer(contents, np.uint8)
-        frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        if frame is None:
-            raise HTTPException(400, "Invalid image file")
-    elif camera_id:
-        cam = select("cameras", {"id": f"eq.{camera_id}", "user_id": f"eq.{user.id}", "limit": "1"})
-        if not cam:
-            raise HTTPException(404, "Camera not found")
-        camera_name = cam[0]["name"]
-        frame = get_frame(camera_id)
-        if frame is None:
-            raise HTTPException(400, "Camera not active or no frame available")
-    else:
-        raise HTTPException(400, "Provide either a file or camera_id")
+    try:
+        if file:
+            contents = await file.read()
+            nparr = np.frombuffer(contents, np.uint8)
+            frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            if frame is None:
+                raise HTTPException(400, "Invalid image file")
+        elif camera_id:
+            cam = select("cameras", {"id": f"eq.{camera_id}", "user_id": f"eq.{user.id}", "limit": "1"})
+            if not cam:
+                raise HTTPException(404, "Camera not found")
+            camera_name = cam[0]["name"]
+            frame = get_frame(camera_id)
+            if frame is None:
+                raise HTTPException(400, "Camera not active or no frame available")
+        else:
+            raise HTTPException(400, "Provide either a file or camera_id")
 
-    settings = _get_user_settings(user.id)
-    vids = settings.get("violation_class_ids")
-    violation_ids = set(vids) if vids else None
+        settings = _get_user_settings(user.id)
+        vids = settings.get("violation_class_ids")
+        violation_ids = set(vids) if vids else None
 
-    result = await run_in_threadpool(detect, frame, violation_ids)
-    annotated = await run_in_threadpool(annotate, frame, result["detections"])
+        with start_span("detect.pipeline", {"camera": bool(camera_id), "has_file": bool(file)}):
+            result = await run_in_threadpool(detect, frame, violation_ids)
+            annotated = await run_in_threadpool(annotate, frame, result["detections"])
 
-    _, buffer = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 85])
-    annotated_b64 = base64.b64encode(buffer).decode()
+        _, buffer = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        annotated_b64 = base64.b64encode(buffer).decode()
 
-    resp = {**result, "annotated_image": annotated_b64}
-    if camera_id:
-        resp["camera_id"] = camera_id
-        resp["camera_name"] = camera_name
-    return resp
+        resp = {**result, "annotated_image": annotated_b64}
+        if camera_id:
+            resp["camera_id"] = camera_id
+            resp["camera_name"] = camera_name
+        DETECT_REQUESTS.labels(status="success").inc()
+        return resp
+    except HTTPException as e:
+        DETECT_REQUESTS.labels(status=f"http_{e.status_code}").inc()
+        raise
+    except Exception:
+        DETECT_REQUESTS.labels(status="error").inc()
+        raise
 
 
 @app.post("/events")
@@ -182,6 +201,7 @@ def create_event(body: EventCreate, user=Depends(get_current_user)):
                 "alert_type": "fall",
                 "message": "Fall detected",
             }, returning=False)
+            ALERTS_CREATED.labels(alert_type="fall").inc()
         elif body.event_type == "violation" and alert_violation:
             insert("alerts", {
                 "user_id": user.id,
@@ -189,7 +209,9 @@ def create_event(body: EventCreate, user=Depends(get_current_user)):
                 "alert_type": "violation",
                 "message": "PPE violation detected",
             }, returning=False)
+            ALERTS_CREATED.labels(alert_type="violation").inc()
 
+        DETECTION_EVENTS.labels(event_type=body.event_type).inc()
         return event
     except HTTPException:
         raise
@@ -377,8 +399,10 @@ def start_camera_stream(camera_id: str, user=Depends(get_current_user)):
         raise HTTPException(404, "Camera not found")
     try:
         start_camera(camera_id, cam[0]["url"])
+        CAMERA_OPERATIONS.labels(action="start", status="success").inc()
         return {"ok": True, "camera_id": camera_id}
     except Exception as e:
+        CAMERA_OPERATIONS.labels(action="start", status="error").inc()
         raise HTTPException(400, str(e))
 
 
@@ -388,6 +412,7 @@ def stop_camera_stream(camera_id: str, user=Depends(get_current_user)):
     if not cam:
         raise HTTPException(404, "Camera not found")
     stop_camera(camera_id)
+    CAMERA_OPERATIONS.labels(action="stop", status="success").inc()
     return {"ok": True}
 
 

@@ -4,6 +4,11 @@ services:
     restart: unless-stopped
     env_file:
       - ./backend/.env
+    environment:
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-x-cv}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4317}
+      OTEL_EXPORTER_OTLP_INSECURE: ${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-prod}
     volumes:
       - ./models:/app/models:ro
     expose:
@@ -14,6 +19,29 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  alloy:
+    image: grafana/alloy:latest
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    env_file:
+      - ./deploy/.env
+    volumes:
+      - ./deploy/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    ports:
+      - "127.0.0.1:12345:12345"
+    depends_on:
+      app:
+        condition: service_healthy
 
   caddy:
     image: caddy:2-alpine
@@ -36,3 +64,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  alloy_data:

@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 
 import cv2
 import numpy as np
@@ -53,9 +54,15 @@ def _get_model():
 
 def detect(frame: np.ndarray, violation_ids: set | None = None) -> dict:
     violation_ids = violation_ids or VIOLATION_IDS
+    started = time.perf_counter()
     with _inference_lock:
         model = _get_model()
         results = model(frame, verbose=False)[0]
+    try:
+        from backend.observability import DETECT_INFERENCE_SECONDS
+        DETECT_INFERENCE_SECONDS.observe(time.perf_counter() - started)
+    except Exception:
+        pass
     detections = []
     has_fall = False
     has_violation = False
