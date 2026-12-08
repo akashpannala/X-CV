@@ -204,7 +204,7 @@ tableHeaders.forEach(th => {
 });
 
 clearFiltersBtn.addEventListener("click", () => {
-    filterType.value = "all";
+    filterType.value = "Violations Only";
     if (filterDateStart) filterDateStart.value = "";
     if (filterDateEnd) filterDateEnd.value = "";
     currentPage = 1;
