@@ -87,32 +87,3 @@ loki.write "grafana_cloud" {
     }
   }
 }
-
-// ---------- Traces (T): OTLP from app -> Grafana Cloud Tempo ----------
-otelcol.receiver.otlp "app" {
-  grpc {
-    endpoint = "0.0.0.0:4317"
-  }
-  http {
-    endpoint = "0.0.0.0:4318"
-  }
-  output {
-    traces = [otelcol.processor.batch.default.input]
-  }
-}
-
-otelcol.processor.batch "default" {
-  output {
-    traces = [otelcol.exporter.otlp.grafana_cloud.input]
-  }
-}
-
-otelcol.auth.basic "grafana_cloud" {
-  username = sys.env("GRAFANA_CLOUD_OTLP_USERNAME")
-  password = sys.env("GRAFANA_CLOUD_API_TOKEN")
-}
-
-otelcol.exporter.otlp "grafana_cloud" {
-  endpoint = sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT")
-  auth     = otelcol.auth.basic.grafana_cloud.handler
-}
