@@ -103,7 +103,7 @@ otelcol.receiver.otlp "app" {
 
 otelcol.processor.batch "default" {
   output {
-    traces = [otelcol.exporter.otlphttp.grafana_cloud.input]
+    traces = [otelcol.exporter.otlp.grafana_cloud.input]
   }
 }
 
@@ -112,7 +112,7 @@ otelcol.auth.basic "grafana_cloud" {
   password = sys.env("GRAFANA_CLOUD_API_TOKEN")
 }
 
-otelcol.exporter.otlphttp "grafana_cloud" {
+otelcol.exporter.otlp "grafana_cloud" {
   endpoint = sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT")
   auth     = otelcol.auth.basic.grafana_cloud.handler
 }
