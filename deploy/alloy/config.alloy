@@ -113,8 +113,6 @@ otelcol.auth.basic "grafana_cloud" {
 }
 
 otelcol.exporter.otlphttp "grafana_cloud" {
-  client {
-    endpoint = sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT")
-    auth     = otelcol.auth.basic.grafana_cloud.handler
-  }
+  endpoint = sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT")
+  auth     = otelcol.auth.basic.grafana_cloud.handler
 }
