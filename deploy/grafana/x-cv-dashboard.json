@@ -286,15 +286,16 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (operation) (rate(app_db_errors_total[5m]))",
+          "expr": "sum by (operation) (app_db_errors_total)",
           "legendFormat": "{{operation}}"
         }
       ],
       "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
-          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 12, "showPoints": "never" }
+          "unit": "short",
+          "noValue": "0",
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "fillOpacity": 12, "showPoints": "always" }
         },
         "overrides": []
       }
@@ -308,15 +309,16 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (action, status) (rate(app_camera_operations_total[5m]))",
+          "expr": "sum by (action, status) (app_camera_operations_total)",
           "legendFormat": "{{action}} / {{status}}"
         }
       ],
       "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
-          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 12, "showPoints": "never" }
+          "unit": "short",
+          "noValue": "0",
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "fillOpacity": 12, "showPoints": "always" }
         },
         "overrides": []
       }
