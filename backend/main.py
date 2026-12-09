@@ -392,6 +392,18 @@ def delete_camera(camera_id: str, user=Depends(get_current_user)):
     return {"ok": True}
 
 
+@app.post("/webcam/start")
+def webcam_start(user=Depends(get_current_user)):
+    CAMERA_OPERATIONS.labels(action="webcam_start", status="success").inc()
+    return {"ok": True}
+
+
+@app.post("/webcam/stop")
+def webcam_stop(user=Depends(get_current_user)):
+    CAMERA_OPERATIONS.labels(action="webcam_stop", status="success").inc()
+    return {"ok": True}
+
+
 @app.post("/cameras/{camera_id}/start")
 def start_camera_stream(camera_id: str, user=Depends(get_current_user)):
     cam = select("cameras", {"id": f"eq.{camera_id}", "user_id": f"eq.{user.id}"})

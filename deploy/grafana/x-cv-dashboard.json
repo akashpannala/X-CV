@@ -302,7 +302,7 @@
     {
       "id": 13,
       "type": "timeseries",
-      "title": "Camera operations",
+      "title": "Camera operations (IP + webcam)",
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 20 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROM}" },
       "targets": [
@@ -458,7 +458,7 @@
     },
     {
       "id": 20,
-      "type": "traces",
+      "type": "table",
       "title": "Traces (resource.service.name = x-cv)",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 53 },
       "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
@@ -471,7 +471,7 @@
           "tableType": "traces"
         }
       ],
-      "options": {}
+      "options": { "showHeader": true }
     }
   ]
 }

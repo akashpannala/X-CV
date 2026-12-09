@@ -177,6 +177,7 @@ window.startCamera = async function() {
                 videoEl.srcObject = stream;
                 videoEl.play();
                 startDetectionLoop();
+                apiFetch("/webcam/start", { method: "POST" }).catch(() => {});
             })
             .catch(function(err) {
                 console.error("Camera access denied:", err);
@@ -304,6 +305,8 @@ window.stopCamera = function() {
     if (detectionInterval) { clearInterval(detectionInterval); detectionInterval = null; }
     if (currentCameraId) {
         apiFetch(`/cameras/${currentCameraId}/stop`, { method: "POST" }).catch(() => {});
+    } else if (videoEl && videoEl.srcObject) {
+        apiFetch("/webcam/stop", { method: "POST" }).catch(() => {});
     }
     if (videoEl && videoEl.srcObject) {
         videoEl.srcObject.getTracks().forEach(t => t.stop());
