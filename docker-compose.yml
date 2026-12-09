@@ -6,7 +6,7 @@ services:
       - ./backend/.env
     environment:
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-x-cv}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ""
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4317}
       OTEL_EXPORTER_OTLP_INSECURE: ${OTEL_EXPORTER_OTLP_INSECURE:-true}
       DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-prod}
     volumes:
