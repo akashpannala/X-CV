@@ -108,10 +108,8 @@ otelcol.processor.batch "default" {
 }
 
 otelcol.auth.basic "grafana_cloud" {
-  client_auth {
-    username = sys.env("GRAFANA_CLOUD_OTLP_USERNAME")
-    password = sys.env("GRAFANA_CLOUD_API_TOKEN")
-  }
+  username = sys.env("GRAFANA_CLOUD_OTLP_USERNAME")
+  password = sys.env("GRAFANA_CLOUD_API_TOKEN")
 }
 
 otelcol.exporter.otlphttp "grafana_cloud" {
